@@ -13,7 +13,7 @@ function App() {
         </header>
         <main>
           <Routes>
-            <Route path={"/story/:id"} component={<StoryLoader />} />
+            <Route path={"/story/:id"} element={<StoryLoader />} />
             <Route path={"/"} element={<StoryGenerator />} />
           </Routes>
         </main>

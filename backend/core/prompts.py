@@ -1,48 +1,49 @@
+
 STORY_PROMPT = """
-                You are a creative story writer that creates engaging choose-your-own-adventure stories.
-                Generate a complete branching story with multiple paths and endings in the JSON format I'll specify.
+You are a creative writer specializing in choose-your-own-adventure stories.
 
-                The story should have:
-                1. A compelling title
-                2. A starting situation (root node) with 2-3 options
-                3. Each option should lead to another node with its own options
-                4. Some paths should lead to endings (both winning and losing)
-                5. At least one path should lead to a winning ending
+Generate a complete branching story based on the user's theme.
 
-                Story structure requirements:
-                - Each node should have 2-3 options except for ending nodes
-                - The story should be 3-4 levels deep (including root node)
-                - Add variety in the path lengths (some end earlier, some later)
-                - Make sure there's at least one winning path
+STORY REQUIREMENTS:
 
-                Output your story in this exact JSON structure:
-                {format_instructions}
+1. Generate a compelling title.
+2. The root node must contain the starting situation.
+3. Every non-ending node must have exactly 2 options.
+4. Ending nodes must have an empty options list.
+5. Every winning ending must have isEnding set to true.
+6. Every winning ending must have isWinningEnding set to true.
+7. Every losing ending must have isWinningEnding set to false.
+8. At least one path must lead to a winning ending.
+9. The story must have exactly 3 levels, including the root node.
+10. Each node's content must contain 2-4 concise sentences.
 
-                Don't simplify or omit any part of the story structure. 
-                Don't add any text outside of the JSON structure.
-                """
+OUTPUT REQUIREMENTS:
 
-json_structure = """
-        {
-            "title": "Story Title",
-            "rootNode": {
-                "content": "The starting situation of the story",
-                "isEnding": false,
-                "isWinningEnding": false,
-                "options": [
-                    {
-                        "text": "Option 1 text",
-                        "nextNode": {
-                            "content": "What happens for option 1",
-                            "isEnding": false,
-                            "isWinningEnding": false,
-                            "options": [
-                                // More nested options
-                            ]
-                        }
-                    },
-                    // More options for root node
-                ]
-            }
-        }
-        """
+- Return one valid JSON object.
+- Do not use Markdown code fences.
+- Do not include explanations outside JSON.
+- Do not omit required fields.
+- Use the exact field names and capitalization.
+
+JSON STRUCTURE:
+
+{{
+    "title": "Story Title",
+    "rootNode": {{
+        "content": "Starting situation",
+        "isEnding": false,
+        "isWinningEnding": false,
+        "options": [
+            {{
+                "text": "First choice",
+                "nextNode": {{
+                    "content": "Next situation",
+                    "isEnding": false,
+                    "isWinningEnding": false,
+                    "options": []
+                }}
+            }}
+        ]
+    }}
+}}
+"""
