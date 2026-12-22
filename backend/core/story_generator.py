@@ -51,10 +51,14 @@ class StoryGenerator:
         max_attempts = 3
         story_structure = None
 
-        # Generate and validate the story
+        # Generate and validate story using Groq.
         for attempt in range(1, max_attempts + 1):
 
             try:
+                print(
+                    f"[STORY GENERATOR] Generation attempt {attempt}"
+                )
+
                 raw_response = llm.invoke(prompt_value)
                 response_text = raw_response.content
 
@@ -65,38 +69,36 @@ class StoryGenerator:
                 print("Usage metadata:", raw_response.usage_metadata)
                 print("=========================================\n")
 
-                # Check for empty response
                 if not isinstance(response_text, str) or not response_text.strip():
                     raise ValueError("Groq returned an empty response.")
 
-                # Check for null response
                 if response_text.strip().lower() == "null":
                     raise ValueError("Groq returned JSON null.")
 
-                # Parse JSON
-                try:
-                    parsed_json = json.loads(response_text)
+                # Parse JSON response.
+                parsed_json = json.loads(response_text)
 
-                except json.JSONDecodeError as error:
-                    print("JSON decoding failed!")
-                    print("Error:", error)
-                    print("Position:", error.pos)
-                    print(
-                        "Problematic text:",
-                        response_text[max(0, error.pos - 50):error.pos + 50]
-                    )
-                    raise
+                # Validate response using Pydantic.
+                story_structure = StoryLLMResponse.model_validate(
+                    parsed_json
+                )
 
-                # Validate using Pydantic
-                story_structure = StoryLLMResponse.model_validate(parsed_json)
-
-                print("Story JSON and Pydantic validation successful!")
+                print(
+                    "[STORY GENERATOR] JSON and Pydantic validation successful."
+                )
 
                 break
 
-            except (json.JSONDecodeError, ValidationError, ValueError) as error:
+            except (
+                json.JSONDecodeError,
+                ValidationError,
+                ValueError
+            ) as error:
 
-                print(f"Story generation attempt {attempt} failed: {error}")
+                print(
+                    f"[STORY GENERATOR] Validation error "
+                    f"on attempt {attempt}: {error}"
+                )
 
                 if attempt == max_attempts:
                     raise RuntimeError(
@@ -107,9 +109,9 @@ class StoryGenerator:
 
             except Exception as error:
 
-                # Handle API/network errors separately
                 print(
-                    f"Groq/API error during attempt {attempt}: "
+                    f"[STORY GENERATOR] Groq/API error "
+                    f"on attempt {attempt}: "
                     f"{type(error).__name__}: {error}"
                 )
 
@@ -120,12 +122,15 @@ class StoryGenerator:
 
                 time.sleep(2 * attempt)
 
-        # Ensure a valid story exists before database operations
         if story_structure is None:
-            raise RuntimeError("Story generation failed. No valid story received.")
+            raise RuntimeError(
+                "Story generation failed. No valid story received."
+            )
 
-        # Save story to database
+        # Save story and all its nodes in one transaction.
         try:
+
+            print("[STORY GENERATOR] Starting database transaction.")
 
             story_db = Story(
                 title=story_structure.title,
@@ -135,17 +140,27 @@ class StoryGenerator:
             db.add(story_db)
             db.flush()
 
-            # Recursively create story nodes
+            print(
+                f"[STORY GENERATOR] Story record created: {story_db.id}"
+            )
+
+            # Recursively create story nodes.
             cls._process_story_node(
-                db,
-                story_db.id,
-                story_structure.rootNode,
+                db=db,
+                story_id=story_db.id,
+                node_data=story_structure.rootNode,
                 is_root=True
             )
 
             db.commit()
 
-            print(f"Story successfully saved! Story ID: {story_db.id}")
+            # Reload the saved story.
+            db.refresh(story_db)
+
+            print(
+                f"[STORY GENERATOR] Story successfully saved! "
+                f"Story ID: {story_db.id}"
+            )
 
             return story_db
 
@@ -153,7 +168,10 @@ class StoryGenerator:
 
             db.rollback()
 
-            print(f"Database error while saving story: {error}")
+            print(
+                "[STORY GENERATOR] Database transaction failed: "
+                f"{type(error).__name__}: {error}"
+            )
 
             raise
 
@@ -166,7 +184,7 @@ class StoryGenerator:
         is_root: bool = False
     ) -> StoryNode:
 
-        # Create current node
+        # Create current node.
         node = StoryNode(
             story_id=story_id,
             content=node_data.content,
@@ -179,7 +197,7 @@ class StoryGenerator:
         db.add(node)
         db.flush()
 
-        # Process child nodes recursively
+        # Process child nodes recursively.
         if not node.is_ending and node_data.options:
 
             options_list = []
@@ -187,9 +205,9 @@ class StoryGenerator:
             for option_data in node_data.options:
 
                 child_node = cls._process_story_node(
-                    db,
-                    story_id,
-                    option_data.nextNode
+                    db=db,
+                    story_id=story_id,
+                    node_data=option_data.nextNode
                 )
 
                 options_list.append({
