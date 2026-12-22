@@ -70,7 +70,8 @@ function StoryGenerator() {
                 `${API_BASE_URL}/jobs/${id}`,
                 {
                     timeout: 15000,
-                    signal: controller.signal
+                    signal: controller.signal,
+                    withCredentials: true
                 }
             );
 
@@ -149,7 +150,9 @@ function StoryGenerator() {
             const response = await axios.post(
                 `${API_BASE_URL}/stories/create`,
                 { theme: newTheme },
-                { timeout: 30000 }
+                { timeout: 30000,
+                        withCredentials: true
+                }
             );
 
             if (!activeRef.current) return;
